@@ -1,3 +1,4 @@
+#!/usr/bin/env ruby
 # frozen_string_literal: true
 
 require 'rack/mock'
@@ -8,7 +9,7 @@ app = YoutubeSync::Web::App
 
 res = Rack::MockRequest.new(app).get('/')
 puts "GET /        => #{res.status}"
-puts res.body.include?('Обновление от') ? '  has latest_catalog label' : '  no latest_catalog (no files yet?)'
+puts res.body.include?('Последнее обновление:') ? '  has latest_catalog label' : '  no latest_catalog (no files yet?)'
 
 res2 = Rack::MockRequest.new(app).get('/catalog')
 puts "GET /catalog => #{res2.status}"

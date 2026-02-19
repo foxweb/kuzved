@@ -6,7 +6,7 @@ h1 Главная
     - if @latest_catalog
       - mtime = File.mtime(@latest_catalog).utc.iso8601
       p.muted
-        |> Последняя синхронизация:
+        |> Последнее обновление:
         span title=mtime = human_time(mtime)
       a.btn href="/catalog" Открыть каталог
     - else
