@@ -1,93 +1,111 @@
-## youtube-sync
+# 📺 YouTube Sync
 
-Fetch videos from one or more YouTube playlists and output a **JSON catalog** suitable for rendering “cards” (thumbnail, title, published date, duration, watch link).
+Собирает каталог видео из плейлистов YouTube (через Data API), сохраняет JSON и локальные превью. Веб-интерфейс показывает карточки с фильтром по плейлистам.
 
-### Security (important)
+---
 
-The YouTube Data API key **must not** be committed to the repository. If you previously had a key inside `youtube_sync.rb`, consider it exposed and **revoke/rotate it** in Google Cloud Console.
+## ✨ Возможности
 
-### Setup
+- **📋 CLI** — выгрузка одного или нескольких плейлистов в JSON
+- **🌐 Веб-интерфейс** (Sinatra + Slim) — просмотр каталога, выбор плейлистов канала и сбор каталога
+- **🖼 Локальные превью** — скачивание maxres-картинок в `data/thumbnails/`, повторно не качаются
+- **📅 Человекочитаемые даты**, фильтр по плейлистам, дедупликация видео при просмотре «Все»
 
-Install gems:
+---
 
-```bash
-bundle install
-```
+## 🔐 Безопасность
 
-Provide your API key and playlists via environment variables:
+- **Не коммитьте API-ключ.** Храните его в `.env.local` (файл в `.gitignore`).
+- Если ключ когда-то попадал в репозиторий — **отзовите/перевыпустите** его в [Google Cloud Console](https://console.cloud.google.com/apis/credentials).
 
-```bash
-export YOUTUBE_API_KEY="your_api_key"
-export PLAYLIST_IDS="PLxxxx,PLyyyy"
-```
+---
 
-Or create a local file `.env.local` (recommended) and the script will load it automatically:
+## 🚀 Установка
 
-```bash
-YOUTUBE_API_KEY="your_api_key"
-PLAYLIST_IDS="PLxxxx,PLyyyy"
-YOUTUBE_CHANNEL_ID="UCxxxxxxxxxxxxxxxxxxxxxx"
-```
+1. Установите зависимости:
 
-Or pass playlists via CLI options.
+   ```bash
+   bundle install
+   ```
 
-### Usage
+2. Создайте `.env.local` в корне проекта:
 
-CLI живёт в `bin/youtube_sync`. Записать каталог в файл:
+   ```bash
+   YOUTUBE_API_KEY="ваш_ключ"
+   PLAYLIST_IDS="PLxxx,PLyyy"
+   YOUTUBE_CHANNEL_ID="UCxxxx..."
+   ```
 
-```bash
-./bin/youtube_sync --out catalog.json
-# или
-bundle exec ruby bin/youtube_sync --out catalog.json
-```
+   - `YOUTUBE_API_KEY` — обязателен для API и веба
+   - `PLAYLIST_IDS` — для CLI (список плейлистов через запятую)
+   - `YOUTUBE_CHANNEL_ID` — для страницы «Плейлисты канала» в вебе
 
-Несколько плейлистов:
+---
 
-```bash
-./bin/youtube_sync --playlist PLxxxx --playlist PLyyyy --out catalog.json
-```
+## 📖 Использование
 
-Справка по опциям (с эмодзи):
+### CLI
 
-```bash
-./bin/youtube_sync --help
-```
+- Записать каталог в файл (по умолчанию в `data/`):
 
-Работает и старый вызов: `bundle exec ruby youtube_sync.rb --out catalog.json`
+  ```bash
+  ./bin/youtube_sync --out data/catalog.json
+  ```
 
-### Web UI (Sinatra + Slim)
+- Несколько плейлистов:
 
-Start the web app:
+  ```bash
+  ./bin/youtube_sync --playlist PLxxx --playlist PLyyy --out data/catalog.json
+  ```
 
-```bash
-bundle exec rackup -p 4567
-```
+- Справка по опциям:
 
-Then open:
+  ```bash
+  ./bin/youtube_sync --help
+  ```
 
-- `/` home page
-- `/catalog` renders cards from `catalog.json`
-- `/channel/playlists` shows playlists from `YOUTUBE_CHANNEL_ID` and lets you build a catalog from selected playlists
+### Веб-сервер
 
-### Output format
+- Запуск:
 
-Top-level JSON object:
+  ```bash
+  ./bin/server
+  # или
+  bundle exec rackup -p 4567
+  ```
 
-- `generated_at`: ISO8601 timestamp
-- `playlists`: list of playlist IDs requested
-- `items`: array of video “cards”
+- Откройте в браузере:
 
-Each item contains:
+  | Страница | Описание |
+  |----------|----------|
+  | `/` | Главная: дата последней синхронизации, ссылка в каталог |
+  | `/catalog` | Карточки видео (по умолчанию — последний собранный каталог), фильтр по плейлистам |
+  | `/channel/playlists` | Список плейлистов канала, выбор и сбор каталога |
 
-- `playlist_id`
-- `video_id`
-- `title`
-- `published_at` (ISO8601, based on `videos.snippet.publishedAt`)
-- `duration` (ISO8601, `videos.contentDetails.duration`, e.g. `PT12M3S`)
-- `duration_seconds` (integer)
-- `thumbnails` (hash of available qualities: `default`, `medium`, `high`, `standard`, `maxres`)
-- `watch_url` (short URL, `https://youtu.be/<video_id>`)
-- `position` (playlist position when available)
-- `added_to_playlist_at` (ISO8601 timestamp; this is *when it was added to the playlist*, not the video publish date)
-- `unavailable` (true when `videos.list` could not return details, e.g. deleted/private videos)
+- По умолчанию `/catalog` подхватывает **последний по времени** файл `data/catalog-*.json`.
 
+---
+
+## 📁 Структура данных
+
+- **Каталоги** — `data/catalog-YYYYMMDD-HHMMSS.json`
+- **Плейлисты по отдельности** — `data/playlists/{playlist_id}.json`
+- **Превью** — `data/thumbnails/{video_id}.jpg`
+
+### Формат JSON-каталога
+
+- `generated_at` — дата/время сборки (ISO8601)
+- `playlists` — массив ID плейлистов
+- `playlists_meta` — id, title, file для каждого плейлиста
+- `items` — массив карточек видео:
+  - `video_id`, `playlist_id`, `title`, `published_at`, `duration`, `duration_seconds`
+  - `thumbnails`, `watch_url`, `unavailable` и др.
+
+---
+
+## 🛠 Стек
+
+- Ruby
+- YouTube Data API v3 (`google-api-client`)
+- Sinatra, Slim, Puma
+- dotenv (`.env.local`)
