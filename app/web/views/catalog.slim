@@ -1,0 +1,53 @@
+- title = "Каталог видео по регионам"
+h1 = title
+
+.meta
+  - if @generated_at
+    .meta-row
+      span.label Обновление от
+      span.label title=@generated_at = human_time(@generated_at)
+  - if @playlists && @playlists.any?
+    .meta-row
+      .chips
+        - selected = @playlist_filter.to_s.strip
+        - total = @items ? @items.size : 0
+        a.chip href="/catalog?file=#{@file}&playlist_id=all" class=(selected.empty? ? "is-active" : "")
+          | Все
+          span.badge = @counts_by_playlist&.values&.sum || total
+        - @playlist_options.each do |opt|
+          a.chip href="/catalog?file=#{@file}&playlist_id=#{opt[:id]}" class=(opt[:id] == selected ? "is-active" : "")
+            = opt[:title]
+            span.badge = opt[:count]
+
+- if !@items || @items.empty?
+  p.muted Нет элементов для отображения.
+  - return
+
+.grid
+  - @items.each do |item|
+    - thumb = thumb_src(item)
+    .video-card class=(item[:unavailable] ? "is-unavailable" : "")
+      - if item[:watch_url]
+        a.thumb-link href=item[:watch_url] target="_blank" rel="noopener"
+          .thumb
+            - if thumb
+              img src=thumb alt=display_title(item)
+            - else
+              .thumb-fallback Нет превью
+            - if item[:duration_seconds]
+              span.thumb-duration = duration_hms(item[:duration_seconds])
+      - else
+        .thumb
+          - if thumb
+            img src=thumb alt=display_title(item)
+          - else
+            .thumb-fallback Нет превью
+          - if item[:duration_seconds]
+            span.thumb-duration = duration_hms(item[:duration_seconds])
+      .body
+        .sub
+          - if item[:published_at]
+            span.icon 📅
+            span title=item[:published_at] = human_time(item[:published_at])[0,10]
+        h3.title
+          = display_title(item)

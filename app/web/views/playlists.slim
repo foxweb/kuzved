@@ -1,0 +1,28 @@
+h1 Плейлисты канала
+
+- if !@playlists || @playlists.empty?
+  p.muted Плейлисты не найдены (или нет доступа/квоты).
+  - return
+
+form method="post" action="/channel/catalog"
+  .playlist-grid
+    - @playlists.each do |pl|
+      - thumb = best_thumb(pl[:thumbnails])
+      label.playlist-card
+        input type="checkbox" name="playlist_ids[]" value=pl[:playlist_id]
+        .thumb
+          - if thumb
+            img src=thumb alt=pl[:title]
+          - else
+            .thumb-fallback Нет превью
+        .body
+          .title = pl[:title]
+          .sub
+            - if pl[:item_count]
+              span = "#{pl[:item_count]} видео"
+            - if pl[:published_at]
+              span •
+              span = human_time(pl[:published_at]).to_s[0, 10]
+
+  .footer-actions
+    button.btn-primary type="submit" Собрать каталог по выбранным

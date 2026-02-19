@@ -1,0 +1,20 @@
+h1 Главная
+
+.cards
+  .card
+    h2 Каталог видео
+    - if @latest_catalog
+      - mtime = File.mtime(@latest_catalog).utc.iso8601
+      p.muted
+        |> Последняя синхронизация:
+        span title=mtime = human_time(mtime)
+      a.btn href="/catalog" Открыть каталог
+    - else
+      p.muted Каталог ещё не собран.
+      p Выберите плейлисты канала и нажмите «Собрать каталог».
+
+  .card
+    h2 Выбор плейлистов канала
+    p
+      | Получаем список плейлистов канала через YouTube API и даём выбрать, что собрать в каталог.
+    a.btn href="/channel/playlists" Выбрать плейлисты

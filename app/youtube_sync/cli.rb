@@ -1,0 +1,112 @@
+# frozen_string_literal: true
+
+require 'json'
+require 'logger'
+require 'optparse'
+
+module YoutubeSync
+  class CLI
+    # rubocop:disable Metrics/MethodLength
+    def self.run(argv)
+      options = {
+        api_key: ENV.fetch('YOUTUBE_API_KEY', nil),
+        playlist_ids: [],
+        out: nil,
+        pretty: true,
+        sort: true,
+        debug: false,
+        retries: 5,
+        open_timeout_sec: 10,
+        read_timeout_sec: 30
+      }
+
+      env_playlists = ENV.fetch('PLAYLIST_IDS', nil) || ENV.fetch('YOUTUBE_PLAYLIST_IDS', nil)
+      options[:playlist_ids] += env_playlists.to_s.split(',').map(&:strip).reject(&:empty?) if env_playlists
+
+      parser = OptionParser.new do |opts|
+        opts.banner = <<~BANNER
+          \e[1m📺 YouTube Sync\e[0m — каталог видео из плейлистов
+
+          \e[36mИспользование:\e[0m
+            bin/youtube_sync [опции]
+            bundle exec ruby bin/youtube_sync [опции]
+
+          \e[36mПример:\e[0m
+            bin/youtube_sync --out catalog.json
+            PLAYLIST_IDS=PLxxx,PLyyy bin/youtube_sync --out catalog.json
+
+        BANNER
+
+        opts.on('--key KEY', "\e[33m🔑\e[0m API ключ (или YOUTUBE_API_KEY)") { |v| options[:api_key] = v }
+        opts.on('--playlist ID', "\e[33m📋\e[0m ID плейлиста (можно указать несколько раз)") { |v| options[:playlist_ids] << v }
+        opts.on('--playlists CSV', "\e[33m📋\e[0m ID плейлистов через запятую") do |v|
+          options[:playlist_ids] += v.to_s.split(',').map(&:strip).reject(&:empty?)
+        end
+        opts.on('--out PATH', "\e[33m📁\e[0m Записать JSON в файл (по умолчанию — в stdout)") { |v| options[:out] = v }
+        opts.on('--[no-]pretty', "\e[33m✨\e[0m Красивый JSON (по умолчанию: да)") { |v| options[:pretty] = v }
+        opts.on('--[no-]sort', "\e[33m📅\e[0m Сортировка по дате публикации (по умолчанию: да)") { |v| options[:sort] = v }
+        opts.on('--retries N', Integer, "\e[33m🔄\e[0m Число повторов при ошибке (по умолчанию: 5)") { |v| options[:retries] = v }
+        opts.on('--open-timeout N', Integer,
+                "\e[33m⏱\e[0m Таймаут соединения, сек (по умолчанию: 10)") { |v| options[:open_timeout_sec] = v }
+        opts.on('--read-timeout N', Integer,
+                "\e[33m⏱\e[0m Таймаут чтения, сек (по умолчанию: 30)") { |v| options[:read_timeout_sec] = v }
+        opts.on('--debug', "\e[33m🐛\e[0m Режим отладки") { options[:debug] = true }
+        opts.on('-h', '--help', "\e[33m❓\e[0m Показать эту справку") do
+          puts opts
+          return 0
+        end
+      end
+
+      parser.parse!(argv)
+
+      options[:playlist_ids] = options[:playlist_ids].map(&:strip).reject(&:empty?).uniq
+      if options[:api_key].to_s.strip.empty?
+        warn('Missing API key. Set YOUTUBE_API_KEY or pass --key.')
+        warn(parser)
+        return 1
+      end
+      if options[:playlist_ids].empty?
+        warn('Missing playlist IDs. Set PLAYLIST_IDS or pass --playlist/--playlists.')
+        warn(parser)
+        return 1
+      end
+
+      logger = Logger.new($stderr)
+      logger.level = options[:debug] ? Logger::DEBUG : Logger::INFO
+      if options[:debug]
+        begin
+          require 'awesome_pry'
+        rescue LoadError
+          logger.debug('awesome_pry not available; continuing without it')
+        end
+      end
+
+      client = Client.new(
+        api_key: options[:api_key],
+        open_timeout_sec: options[:open_timeout_sec],
+        read_timeout_sec: options[:read_timeout_sec],
+        retries: options[:retries],
+        logger: logger
+      )
+      builder = CatalogBuilder.new(client: client, logger: logger)
+      items = builder.build(playlist_ids: options[:playlist_ids], sort: options[:sort])
+
+      output = {
+        generated_at: Time.now.utc.iso8601,
+        playlists: options[:playlist_ids],
+        items: items
+      }
+
+      json = options[:pretty] ? JSON.pretty_generate(output) : JSON.generate(output)
+
+      if options[:out]
+        File.write(options[:out], json)
+      else
+        puts(json)
+      end
+
+      0
+    end
+    # rubocop:enable Metrics/MethodLength
+  end
+end

@@ -1,0 +1,10 @@
+#!/usr/bin/env ruby
+# frozen_string_literal: true
+
+dir = File.expand_path('..', __dir__)
+Dir.chdir(dir)
+$LOAD_PATH.unshift(dir) unless $LOAD_PATH.include?(dir)
+
+require_relative '../app/boot'
+
+exit(YoutubeSync::CLI.run(ARGV))

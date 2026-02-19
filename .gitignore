@@ -1,0 +1,7 @@
+.env
+.env.local
+*.log
+.bundle/
+vendor/bundle/
+data/**/*.jpg
+*.json
