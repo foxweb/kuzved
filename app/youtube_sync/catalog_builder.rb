@@ -58,6 +58,8 @@ module YoutubeSync
         duration: duration_iso,
         duration_seconds: Duration.iso8601_to_seconds(duration_iso),
         thumbnails: Helpers.thumbnails_hash(video.snippet&.thumbnails),
+        like_count: (video.statistics&.like_count.to_i if video.respond_to?(:statistics)),
+        comment_count: (video.statistics&.comment_count.to_i if video.respond_to?(:statistics)),
         watch_url: "#{BASE_WATCH_URL}#{video.id}",
         position: meta[:position],
         added_to_playlist_at: meta[:added_to_playlist_at],

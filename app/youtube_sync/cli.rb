@@ -6,7 +6,7 @@ require 'optparse'
 
 module YoutubeSync
   class CLI
-    # rubocop:disable Metrics/MethodLength
+    # rubocop:disable-next Metrics/MethodLength
     def self.run(argv)
       options = {
         api_key: ENV.fetch('YOUTUBE_API_KEY', nil),
@@ -107,6 +107,5 @@ module YoutubeSync
 
       0
     end
-    # rubocop:enable Metrics/MethodLength
   end
 end

@@ -36,6 +36,11 @@ h1 = title
               .thumb-fallback Нет превью
             - if item[:duration_seconds]
               span.thumb-duration = duration_hms(item[:duration_seconds])
+            - if item[:like_count] || item[:comment_count] || item[:likes] || item[:comments]
+              - if item[:like_count] || item[:likes]
+                span.thumb-duration = (item[:like_count] || item[:like_count.to_s] || item['like_count'] || item['likes'] || item[:likes]).to_s
+              - if item[:comment_count] || item[:comments]
+                span.thumb-duration = (item[:comment_count] || item[:comment_count.to_s] || item['comment_count'] || item['comments'] || item[:comments]).to_s
       - else
         .thumb
           - if thumb
@@ -44,6 +49,12 @@ h1 = title
             .thumb-fallback Нет превью
           - if item[:duration_seconds]
             span.thumb-duration = duration_hms(item[:duration_seconds])
+          - if item[:like_count] || item[:comment_count] || item[:likes] || item[:comments]
+            .thumb-badges
+              - if item[:like_count] || item[:likes]
+                span.thumb-badge.badge-like = (item[:like_count] || item[:like_count.to_s] || item['like_count'] || item['likes'] || item[:likes]).to_s
+              - if item[:comment_count] || item[:comments]
+                span.thumb-badge.badge-comment = (item[:comment_count] || item[:comment_count.to_s] || item['comment_count'] || item['comments'] || item[:comments]).to_s
       .body
         .sub
           - if item[:published_at]

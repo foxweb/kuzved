@@ -58,7 +58,7 @@ module YoutubeSync
       video_ids.each_slice(50).with_object({}) do |slice, acc|
         response = with_retries do
           @service.list_videos(
-            'snippet,contentDetails',
+            'snippet,contentDetails,statistics',
             id: slice.join(','),
             max_results: 50
           )
