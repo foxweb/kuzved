@@ -6,7 +6,7 @@
 
 - **Язык**: Ruby
 - **Веб**: Sinatra, Slim (шаблоны), Puma
-- **API**: YouTube Data API v3 (`google-api-client`)
+- **API**: YouTube Data API v3 (`google-apis-youtube_v3`)
 - **Конфиг**: dotenv — переменные из `.env.local` и `.env` (см. `.env.example`)
 
 Не коммитить API-ключи. Секреты только в `.env.local` (в `.gitignore`).
@@ -23,7 +23,7 @@
   - `duration.rb`, `helpers.rb` — утилиты
 - `app/web/` — веб-приложение:
   - `app.rb` — маршруты Sinatra
-  - `views/*.slim` — шаблоны (layout, index, catalog, playlists)
+  - `views/*.slim` — шаблоны (layout, catalog, admin, playlists)
   - `public/app.css` — стили
 - `data/` — каталоги `catalog-*.json`, `playlists/*.json`, `thumbnails/*.jpg`
 - `bin/youtube_sync` — CLI, `bin/server` — запуск веб-сервера

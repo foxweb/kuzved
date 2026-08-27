@@ -3,8 +3,8 @@
 source 'https://rubygems.org'
 
 gem 'dotenv', '~> 3.1'
-gem 'google-api-client', '>0.7'
-gem 'multi_json', '~> 1.15'
+gem 'google-apis-core', '~> 1.2'
+gem 'google-apis-youtube_v3'
 gem 'puma', '~> 8.0'
 gem 'rackup', '~> 2.2'
 gem 'rubocop'

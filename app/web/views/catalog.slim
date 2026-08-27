@@ -10,12 +10,11 @@ h1 = title
     .meta-row
       .chips
         - selected = @playlist_filter.to_s.strip
-        - total = @items ? @items.size : 0
-        a.chip href="/catalog?file=#{@file}&playlist_id=all" class=(selected.empty? ? "is-active" : "")
+        a.chip href="/?file=#{@file}&playlist_id=all" class=(selected.empty? ? "is-active" : "")
           | Все
-          span.badge = @counts_by_playlist&.values&.sum || total
+          span.badge = @all_items_count
         - @playlist_options.each do |opt|
-          a.chip href="/catalog?file=#{@file}&playlist_id=#{opt[:id]}" class=(opt[:id] == selected ? "is-active" : "")
+          a.chip href="/?file=#{@file}&playlist_id=#{opt[:id]}" class=(opt[:id] == selected ? "is-active" : "")
             = opt[:title]
             span.badge = opt[:count]
 
@@ -23,10 +22,10 @@ h1 = title
   p.muted Нет элементов для отображения.
   - return
 
-.grid
+.grid data-catalog-grid=""
   - @items.each do |item|
     - thumb = thumb_src(item)
-    .video-card class=(item[:unavailable] ? "is-unavailable" : "")
+    .video-card data-search-title=display_title(item) class=(item[:unavailable] ? "is-unavailable" : "")
       - if item[:watch_url]
         a.thumb-link href=item[:watch_url] target="_blank" rel="noopener"
           .thumb
@@ -34,31 +33,37 @@ h1 = title
               img src=thumb alt=display_title(item)
             - else
               .thumb-fallback Нет превью
-            - if item[:duration_seconds]
-              span.thumb-duration = duration_hms(item[:duration_seconds])
-            - if item[:like_count] || item[:comment_count] || item[:likes] || item[:comments]
-              - if item[:like_count] || item[:likes]
-                span.thumb-duration = (item[:like_count] || item[:like_count.to_s] || item['like_count'] || item['likes'] || item[:likes]).to_s
-              - if item[:comment_count] || item[:comments]
-                span.thumb-duration = (item[:comment_count] || item[:comment_count.to_s] || item['comment_count'] || item['comments'] || item[:comments]).to_s
       - else
         .thumb
           - if thumb
             img src=thumb alt=display_title(item)
           - else
             .thumb-fallback Нет превью
-          - if item[:duration_seconds]
-            span.thumb-duration = duration_hms(item[:duration_seconds])
-          - if item[:like_count] || item[:comment_count] || item[:likes] || item[:comments]
-            .thumb-badges
-              - if item[:like_count] || item[:likes]
-                span.thumb-badge.badge-like = (item[:like_count] || item[:like_count.to_s] || item['like_count'] || item['likes'] || item[:likes]).to_s
-              - if item[:comment_count] || item[:comments]
-                span.thumb-badge.badge-comment = (item[:comment_count] || item[:comment_count.to_s] || item['comment_count'] || item['comments'] || item[:comments]).to_s
       .body
         .sub
           - if item[:published_at]
-            span.icon 📅
-            span title=item[:published_at] = human_time(item[:published_at])[0,10]
+            span.sub-date
+              span.icon 📅
+              span title=item[:published_at] = human_time(item[:published_at])[0,10]
+          - duration = item[:duration_seconds]
+          - likes = item[:like_count] || item[:likes] || item['like_count'] || item['likes']
+          - comments = item[:comment_count] || item[:comments] || item['comment_count'] || item['comments']
+          - if duration || likes || comments
+            span.sub-meta
+              - if duration
+                span.sub-duration
+                  span.icon 🕐
+                  span = duration_hms(duration)
+              - if likes
+                span.sub-likes
+                  span.icon 👍
+                  span = likes.to_s
+              - if comments
+                span.sub-comments
+                  span.icon 💬
+                  span = comments.to_s
         h3.title
           = display_title(item)
+
+p.catalog-search-empty hidden=""
+  | Ничего не найдено.

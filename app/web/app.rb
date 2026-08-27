@@ -1,5 +1,6 @@
 # frozen_string_literal: true
 
+require 'base64'
 require 'json'
 require 'logger'
 require 'fileutils'
@@ -124,12 +125,142 @@ module YoutubeSync
           local_thumbnail_url(item[:video_id]) || best_thumb(item[:thumbnails])
         end
 
+        def item_video_id(item)
+          return '' unless item.is_a?(Hash)
+
+          (item['video_id'] || item[:video_id]).to_s.strip
+        end
+
+        def dedupe_items_by_video_id(items)
+          seen_video_ids = {}
+          items.each_with_object([]) do |item, acc|
+            video_id = item_video_id(item)
+            next if video_id.empty? || seen_video_ids[video_id]
+
+            seen_video_ids[video_id] = true
+            acc << item
+          end
+        end
+
         def thumbnail_downloader
           @thumbnail_downloader ||= YoutubeSync::ThumbnailDownloader.new(
             base_dir: project_root,
             logger: logger
           )
         end
+
+        def admin_username
+          ENV.fetch('ADMIN_USERNAME', 'admin')
+        end
+
+        def admin_password
+          ENV.fetch('ADMIN_PASSWORD', nil)
+        end
+
+        def admin_credentials_configured?
+          !admin_password.to_s.strip.empty?
+        end
+
+        def secure_equal?(left, right)
+          a = left.to_s
+          b = right.to_s
+          return false unless a.bytesize == b.bytesize
+
+          Rack::Utils.secure_compare(a, b)
+        end
+
+        def admin_authorize!
+          halt 500, 'Missing ADMIN_PASSWORD in .env.local' unless admin_credentials_configured?
+
+          auth = request.env['HTTP_AUTHORIZATION']
+          unless auth&.start_with?('Basic ')
+            response['WWW-Authenticate'] = 'Basic realm="YouTube Sync Admin"'
+            halt 401, 'Unauthorized'
+          end
+
+          user, pass = Base64.decode64(auth.split(' ', 2).last).split(':', 2)
+          unless secure_equal?(user, admin_username) && secure_equal?(pass, admin_password)
+            response['WWW-Authenticate'] = 'Basic realm="YouTube Sync Admin"'
+            halt 401, 'Unauthorized'
+          end
+        end
+
+        def prepare_catalog!
+          @catalog_page = true
+          path = safe_catalog_path(params[:file])
+          data = parse_json_file(path)
+          @generated_at = data[:generated_at]
+          @playlists = data[:playlists] || []
+          @playlists_meta = data[:playlists_meta] || []
+          @items = data[:items] || []
+          rel = path.sub("#{project_root}/", '')
+          @file = params[:file].to_s.strip.empty? ? rel : params[:file]
+
+          @items = @items.reject do |x|
+            title = x.is_a?(Hash) ? (x['title'] || x[:title]).to_s : ''
+            title.casecmp('Private video').zero?
+          end
+
+          @all_items_count = @items.map { |x| item_video_id(x) }.reject(&:empty?).uniq.size
+
+          meta_by_id =
+            if @playlists_meta.is_a?(Array)
+              @playlists_meta.each_with_object({}) do |m, acc|
+                next unless m.is_a?(Hash)
+
+                pid = (m['playlist_id'] || m['id'] || m[:playlist_id] || m[:id]).to_s.strip
+                next if pid.empty?
+
+                acc[pid] = {
+                  id: pid,
+                  title: (m['title'] || m[:title]).to_s.strip,
+                  file: (m['file'] || m[:file]).to_s.strip
+                }
+              end
+            else
+              {}
+            end
+
+          playlist_ids_from_items =
+            @items
+            .map { |x| x.is_a?(Hash) ? (x['playlist_id'] || x[:playlist_id]) : nil }
+            .compact
+            .map(&:to_s)
+            .map(&:strip)
+            .reject(&:empty?)
+            .uniq
+
+          ids = (@playlists + playlist_ids_from_items).map(&:to_s).map(&:strip).reject(&:empty?).uniq
+          @playlist_title_by_id = meta_by_id.transform_values { |v| v[:title] }
+
+          @counts_by_playlist = @items.each_with_object(Hash.new(0)) do |x, acc|
+            pid = x.is_a?(Hash) ? (x['playlist_id'] || x[:playlist_id]).to_s : ''
+            acc[pid] += 1 unless pid.empty?
+          end
+
+          @playlist_options = ids.map do |pid|
+            title = meta_by_id.dig(pid, :title)
+            title = pid if title.nil? || title.empty?
+            { id: pid, title: title, count: @counts_by_playlist[pid] }
+          end
+          @playlist_options.sort_by! { |x| x[:title].to_s.downcase }
+
+          @playlist_filter = params[:playlist_id].to_s.strip
+          @playlist_filter = '' if @playlist_filter == 'all'
+
+          unless @playlist_filter.empty?
+            @items = @items.select do |x|
+              pid = x.is_a?(Hash) ? (x['playlist_id'] || x[:playlist_id]) : nil
+              pid.to_s == @playlist_filter
+            end
+          else
+            @items = dedupe_items_by_video_id(@items)
+          end
+        end
+      end
+
+      before do
+        admin_authorize! if request.path_info == '/admin' || request.path_info.start_with?('/admin/')
       end
 
       get '/thumbnails/:id.jpg' do
@@ -141,90 +272,20 @@ module YoutubeSync
       end
 
       get '/' do
-        @latest_catalog = latest_catalog_path
-        slim :index
-      end
-
-      get '/catalog' do
-        path = safe_catalog_path(params[:file])
-        data = parse_json_file(path)
-        @generated_at = data[:generated_at]
-        @playlists = data[:playlists] || []
-        @playlists_meta = data[:playlists_meta] || []
-        @items = data[:items] || []
-        rel = path.sub("#{project_root}/", '')
-        @file = params[:file].to_s.strip.empty? ? rel : params[:file]
-
-        @items = @items.reject do |x|
-          title = x.is_a?(Hash) ? (x['title'] || x[:title]).to_s : ''
-          title.casecmp('Private video').zero?
-        end
-
-        # seen_video_ids = {}
-        # @items = @items.each_with_object([]) do |x, acc|
-        #   vid = x.is_a?(Hash) ? (x['video_id'] || x[:video_id]).to_s : ''
-        #   next if vid.empty? || seen_video_ids[vid]
-
-        #   seen_video_ids[vid] = true
-        #   acc << x
-        # end
-
-        meta_by_id =
-          if @playlists_meta.is_a?(Array)
-            @playlists_meta.each_with_object({}) do |m, acc|
-              next unless m.is_a?(Hash)
-
-              pid = (m['playlist_id'] || m['id'] || m[:playlist_id] || m[:id]).to_s.strip
-              next if pid.empty?
-
-              acc[pid] = {
-                id: pid,
-                title: (m['title'] || m[:title]).to_s.strip,
-                file: (m['file'] || m[:file]).to_s.strip
-              }
-            end
-          else
-            {}
-          end
-
-        playlist_ids_from_items =
-          @items
-          .map { |x| x.is_a?(Hash) ? (x['playlist_id'] || x[:playlist_id]) : nil }
-          .compact
-          .map(&:to_s)
-          .map(&:strip)
-          .reject(&:empty?)
-          .uniq
-
-        ids = (@playlists + playlist_ids_from_items).map(&:to_s).map(&:strip).reject(&:empty?).uniq
-        @playlist_title_by_id = meta_by_id.transform_values { |v| v[:title] }
-
-        @counts_by_playlist = @items.each_with_object(Hash.new(0)) do |x, acc|
-          pid = x.is_a?(Hash) ? (x['playlist_id'] || x[:playlist_id]).to_s : ''
-          acc[pid] += 1 unless pid.empty?
-        end
-
-        @playlist_options = ids.map do |pid|
-          title = meta_by_id.dig(pid, :title)
-          title = pid if title.nil? || title.empty?
-          { id: pid, title: title, count: @counts_by_playlist[pid] }
-        end
-        @playlist_options.sort_by! { |x| x[:title].to_s.downcase }
-
-        @playlist_filter = params[:playlist_id].to_s.strip
-        @playlist_filter = '' if @playlist_filter == 'all'
-
-        unless @playlist_filter.empty?
-          @items = @items.select do |x|
-            pid = x.is_a?(Hash) ? (x['playlist_id'] || x[:playlist_id]) : nil
-            pid.to_s == @playlist_filter
-          end
-        end
-
+        prepare_catalog!
         slim :catalog
       end
 
-      get '/channel/playlists' do
+      get '/catalog' do
+        redirect to(request.query_string.empty? ? '/' : "/?#{request.query_string}")
+      end
+
+      get '/admin' do
+        @latest_catalog = latest_catalog_path
+        slim :admin
+      end
+
+      get '/admin/playlists' do
         @channel_id = ENV.fetch('YOUTUBE_CHANNEL_ID', nil) || ENV.fetch('CHANNEL_ID', nil)
         halt 400, 'Missing YOUTUBE_CHANNEL_ID (or CHANNEL_ID) in .env.local' if @channel_id.to_s.strip.empty?
 
@@ -243,7 +304,7 @@ module YoutubeSync
         slim :playlists
       end
 
-      post '/channel/catalog' do
+      post '/admin/catalog' do
         api_key = ENV.fetch('YOUTUBE_API_KEY', nil)
         halt 400, 'Missing YOUTUBE_API_KEY in .env.local' if api_key.to_s.strip.empty?
 
@@ -303,7 +364,7 @@ module YoutubeSync
         fname = "data/catalog-#{Time.now.utc.strftime('%Y%m%d-%H%M%S')}.json"
         File.write(File.join(project_root, fname), JSON.pretty_generate(output))
 
-        redirect to("/catalog?file=#{fname}")
+        redirect to("/?file=#{fname}")
       end
     end
   end

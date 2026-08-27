@@ -1,10 +1,13 @@
 h1 Плейлисты канала
 
+p
+  a href="/admin" ← Назад в админку
+
 - if !@playlists || @playlists.empty?
   p.muted Плейлисты не найдены (или нет доступа/квоты).
   - return
 
-form method="post" action="/channel/catalog"
+form method="post" action="/admin/catalog"
   .playlist-grid
     - @playlists.each do |pl|
       - thumb = best_thumb(pl[:thumbnails])

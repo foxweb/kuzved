@@ -9,9 +9,10 @@ html lang="ru"
     header.topbar
       .container
         a.brand href="/" Кузнецк и окрестности
-        nav.nav
-          a href="/catalog" Каталог
-          a href="/channel/playlists" Плейлисты канала
+        - if @catalog_page
+          label.topbar-search for="catalog-search"
+            span.sr-only Поиск по каталогу
+            input#catalog-search.topbar-search-input type="search" name="q" placeholder="Поиск по названию..." autocomplete="off" spellcheck="false"
     main.container
       == yield
     footer.footer
@@ -46,3 +47,5 @@ html lang="ru"
             span.footer-icon aria-hidden="true"
               | 📻
             span.footer-link-text Кузнецк и окрестности
+    - if @catalog_page
+      script src="/catalog-search.js" defer="defer"

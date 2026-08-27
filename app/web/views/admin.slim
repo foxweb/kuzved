@@ -1,0 +1,19 @@
+h1 Админка
+
+.cards
+  .card
+    h2 Плейлисты канала
+    p
+      | Получаем список плейлистов канала через YouTube API и даём выбрать, что собрать в каталог.
+    a.btn href="/admin/playlists" Выбрать плейлисты
+
+  .card
+    h2 Каталог
+    - if @latest_catalog
+      - mtime = File.mtime(@latest_catalog).utc.iso8601
+      p.muted
+        |> Последнее обновление:
+        span title=mtime = human_time(mtime)
+      a.btn href="/" Открыть каталог
+    - else
+      p.muted Каталог ещё не собран.

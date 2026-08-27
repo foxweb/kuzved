@@ -9,8 +9,8 @@ app = YoutubeSync::Web::App
 
 res = Rack::MockRequest.new(app).get('/')
 puts "GET /        => #{res.status}"
-puts res.body.include?('Последнее обновление:') ? '  has latest_catalog label' : '  no latest_catalog (no files yet?)'
+puts "  has video-card: #{res.body.include?('video-card')}"
+puts "  has catalog search: #{res.body.include?('catalog-search')}"
 
 res2 = Rack::MockRequest.new(app).get('/catalog')
-puts "GET /catalog => #{res2.status}"
-puts "  has video-card: #{res2.body.include?('video-card')}"
+puts "GET /catalog => #{res2.status} (redirect)"

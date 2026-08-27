@@ -51,7 +51,44 @@ code, pre {
 .brand {
   font-weight: 700;
   letter-spacing: 0.2px;
+  flex-shrink: 0;
 }
+.topbar-search {
+  flex: 1 1 200px;
+  max-width: 360px;
+  margin-left: auto;
+}
+.topbar-search-input {
+  width: 100%;
+  padding: 8px 12px;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  background: var(--panel);
+  color: var(--text);
+  font: inherit;
+  outline: none;
+}
+.topbar-search-input::placeholder { color: var(--muted); }
+.topbar-search-input:focus {
+  border-color: rgba(124, 92, 255, 0.55);
+  box-shadow: 0 0 0 3px rgba(124, 92, 255, 0.18);
+}
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
+}
+.catalog-search-empty {
+  margin: 8px 0 0;
+  text-align: center;
+}
+.catalog-search-empty[hidden] { display: none !important; }
 .nav {
   margin-left: auto;
   display: flex;
@@ -193,6 +230,7 @@ a.chip { text-decoration: none; }
   flex-direction: column;
   min-height: 280px;
 }
+.video-card[hidden] { display: none !important; }
 .video-card.is-unavailable { opacity: 0.75; }
 .thumb-link {
   display: block;
@@ -202,46 +240,6 @@ a.chip { text-decoration: none; }
 .thumb-link:hover .thumb { opacity: 0.92; }
 .thumb { position: relative; aspect-ratio: 16 / 9; background: rgba(0, 0, 0, 0.25); transition: opacity 0.15s ease; }
 .thumb img { width: 100%; height: 100%; object-fit: cover; display: block; }
-.thumb-duration {
-  position: absolute;
-  right: 8px;
-  bottom: 8px;
-  padding: 3px 6px;
-  border-radius: 6px;
-  background: rgba(0, 0, 0, 0.50);
-  color: #fff;
-  font-size: 12px;
-  font-weight: 700;
-  line-height: 1.2;
-  letter-spacing: 0.02em;
-  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.8);
-  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.4);
-}
-.thumb-badges {
-  position: absolute;
-  right: 8px;
-  bottom: 8px;
-  display: flex;
-  gap: 6px;
-  align-items: center;
-  transform: translateX(-100%); /* keep to the left of duration */
-}
-.thumb-badge {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  min-width: 28px;
-  height: 22px;
-  padding: 0 8px;
-  border-radius: 999px;
-  background: rgba(0,0,0,0.5);
-  color: #fff;
-  font-size: 12px;
-  font-weight: 700;
-  line-height: 1;
-}
-.thumb-badge.badge-like { background: rgba(124,92,255,0.95); }
-.thumb-badge.badge-comment { background: rgba(34,197,94,0.95); }
 .thumb-fallback {
   height: 100%;
   display: grid;
@@ -251,7 +249,28 @@ a.chip { text-decoration: none; }
 }
 .video-card .body { padding: 12px 12px 14px; display: grid; gap: 8px; }
 .title { font-size: 15px; margin: 0; line-height: 1.3; }
-.sub { color: var(--muted); font-size: 13px; display: flex; gap: 8px; flex-wrap: wrap; }
+.sub {
+  color: var(--muted);
+  font-size: 13px;
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+}
+.sub-date,
+.sub-meta,
+.sub-duration,
+.sub-likes,
+.sub-comments {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+.sub-meta {
+  gap: 10px;
+  margin-left: auto;
+}
 
 .playlist-grid {
   display: grid;

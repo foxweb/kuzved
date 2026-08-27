@@ -9,6 +9,8 @@ module YoutubeSync
     def initialize(api_key:, open_timeout_sec:, read_timeout_sec:, retries:, logger:)
       @service = Google::Apis::YoutubeV3::YouTubeService.new
       @service.key = api_key
+      # youtube.googleapis.com times out on some networks; the v3 API is also served here.
+      @service.root_url = 'https://www.googleapis.com/'
       @service.client_options.open_timeout_sec = open_timeout_sec
       @service.client_options.read_timeout_sec = read_timeout_sec
       @retries = retries
