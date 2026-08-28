@@ -27,12 +27,14 @@
   - `public/app.css` — стили
 - `data/` — каталоги `catalog-*.json`, `playlists/*.json`, `thumbnails/*.jpg`
 - `bin/youtube_sync` — CLI, `bin/server` — запуск веб-сервера
+- `Dockerfile`, `docker-compose.yml` — деплой в production
 
 ## Запуск и тесты
 
 - Установка: `bundle install`
 - CLI: `./bin/youtube_sync --out data/catalog.json` (или `--playlist PLxxx`)
 - Веб: `./bin/server` или `bundle exec rackup -p 4567`
+- Docker: `docker compose up -d --build` (см. README)
 - Дымовой тест: `./bin/smoke`
 
 ## Соглашения при правках

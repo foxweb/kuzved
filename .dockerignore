@@ -1,0 +1,15 @@
+.git
+.gitignore
+.env
+.env.local
+.bundle
+vendor/bundle
+data
+*.log
+tmp
+README.md
+AGENTS.md
+.rubocop.yml
+.dockerignore
+docker-compose*.yml
+Dockerfile

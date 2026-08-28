@@ -343,8 +343,11 @@ a.chip { text-decoration: none; }
   border-color: rgba(124, 92, 255, 0.35);
 }
 .footer-icon {
-  font-size: 12px;
-  font-weight: 700;
-  opacity: 0.9;
+  display: block;
+  width: 24px;
+  height: 24px;
+  flex-shrink: 0;
+  object-fit: contain;
+  object-position: center;
 }
 .footer-link-text { font-size: 13px; }

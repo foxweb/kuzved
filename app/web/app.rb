@@ -6,7 +6,6 @@ require 'logger'
 require 'fileutils'
 require 'sinatra/base'
 require 'slim'
-require 'pry'
 
 module YoutubeSync
   module Web
@@ -48,19 +47,42 @@ module YoutubeSync
           value.to_s.gsub(/[^0-9A-Za-z_-]/, '')
         end
 
-        def latest_catalog_path
-          files = Dir.glob(File.join(data_dir, 'catalog-*.json'))
-          files.max_by { |f| File.mtime(f) }
+        CATALOG_FILENAME_RE = /\Acatalog-(\d{8})-(\d{6})\.json\z/
+
+        def catalog_timestamp_from_path(path)
+          basename = File.basename(path)
+          match = basename.match(CATALOG_FILENAME_RE)
+          return nil unless match
+
+          Time.strptime("#{match[1]}#{match[2]}", '%Y%m%d%H%M%S')
+        rescue ArgumentError
+          nil
         end
 
-        def safe_catalog_path(param)
-          name = param.to_s.strip
+        def latest_catalog_path
+          files = Dir.glob(File.join(data_dir, 'catalog-*.json'))
+          files.max_by { |f| catalog_timestamp_from_path(f) || Time.at(0) }
+        end
 
-          return latest_catalog_path || halt(404, 'Каталог ещё не создан. Выберите плейлисты и соберите каталог.') if name.empty?
+        def catalog_url(playlist_id: nil)
+          pid = playlist_id.to_s.strip
+          return '/' if pid.empty? || pid == 'all'
 
-          return File.join(project_root, name) if name.match?(%r{\Adata/.*\.json\z})
+          "/?#{Rack::Utils.build_query(playlist_id: pid)}"
+        end
 
-          halt 400, 'Invalid file parameter'
+        def normalize_catalog_query(query)
+          qs = query.reject { |key, _| key == 'file' }
+          pid = qs['playlist_id'].to_s.strip
+          qs = qs.reject { |key, _| key == 'playlist_id' } if pid.empty? || pid == 'all'
+          qs
+        end
+
+        def strip_legacy_file_param!
+          return unless params.key?('file')
+
+          qs = normalize_catalog_query(request.GET)
+          redirect to(qs.empty? ? '/' : "/?#{Rack::Utils.build_query(qs)}")
         end
 
         def parse_json_file(path)
@@ -187,14 +209,14 @@ module YoutubeSync
 
         def prepare_catalog!
           @catalog_page = true
-          path = safe_catalog_path(params[:file])
+          path = latest_catalog_path
+          halt 404, 'Каталог ещё не создан. Выберите плейлисты и соберите каталог.' unless path
+
           data = parse_json_file(path)
           @generated_at = data[:generated_at]
           @playlists = data[:playlists] || []
           @playlists_meta = data[:playlists_meta] || []
           @items = data[:items] || []
-          rel = path.sub("#{project_root}/", '')
-          @file = params[:file].to_s.strip.empty? ? rel : params[:file]
 
           @items = @items.reject do |x|
             title = x.is_a?(Hash) ? (x['title'] || x[:title]).to_s : ''
@@ -263,6 +285,11 @@ module YoutubeSync
         admin_authorize! if request.path_info == '/admin' || request.path_info.start_with?('/admin/')
       end
 
+      get '/health' do
+        content_type 'text/plain'
+        'ok'
+      end
+
       get '/thumbnails/:id.jpg' do
         vid = params[:id].to_s.gsub(/[^0-9A-Za-z_-]/, '')
         path = File.join(project_root, 'data', 'thumbnails', "#{vid}.jpg")
@@ -272,12 +299,14 @@ module YoutubeSync
       end
 
       get '/' do
+        strip_legacy_file_param!
         prepare_catalog!
         slim :catalog
       end
 
       get '/catalog' do
-        redirect to(request.query_string.empty? ? '/' : "/?#{request.query_string}")
+        qs = normalize_catalog_query(request.GET)
+        redirect to(qs.empty? ? '/' : "/?#{Rack::Utils.build_query(qs)}")
       end
 
       get '/admin' do
@@ -364,7 +393,7 @@ module YoutubeSync
         fname = "data/catalog-#{Time.now.utc.strftime('%Y%m%d-%H%M%S')}.json"
         File.write(File.join(project_root, fname), JSON.pretty_generate(output))
 
-        redirect to("/?file=#{fname}")
+        redirect to('/')
       end
     end
   end

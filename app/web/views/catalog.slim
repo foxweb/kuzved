@@ -10,11 +10,11 @@ h1 = title
     .meta-row
       .chips
         - selected = @playlist_filter.to_s.strip
-        a.chip href="/?file=#{@file}&playlist_id=all" class=(selected.empty? ? "is-active" : "")
+        a.chip href=catalog_url class=(selected.empty? ? "is-active" : "")
           | Все
           span.badge = @all_items_count
         - @playlist_options.each do |opt|
-          a.chip href="/?file=#{@file}&playlist_id=#{opt[:id]}" class=(opt[:id] == selected ? "is-active" : "")
+          a.chip href=catalog_url(playlist_id: opt[:id]) class=(opt[:id] == selected ? "is-active" : "")
             = opt[:title]
             span.badge = opt[:count]
 
