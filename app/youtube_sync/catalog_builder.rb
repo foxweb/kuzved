@@ -4,25 +4,68 @@ module YoutubeSync
   class CatalogBuilder
     BASE_WATCH_URL = 'https://youtu.be/'
 
+    ProgressUpdate = Struct.new(:stage, :message, :current, :total, :percent, keyword_init: true)
+
     def initialize(client:, logger:, thumbnail_downloader: nil)
       @client = client
       @logger = logger
       @thumbnail_downloader = thumbnail_downloader
     end
 
-    def build(playlist_ids:, sort: true)
+    def build(playlist_ids:, sort: true, on_progress: nil)
       items = []
-      playlist_ids.each do |playlist_id|
+      total_steps = estimate_total_steps(playlist_ids)
+      current_step = 0
+
+      report = lambda do |stage:, message:, increment: 1|
+        current_step += increment
+        percent = total_steps.positive? ? [(current_step * 100) / total_steps, 100].min : 0
+        on_progress&.call(
+          ProgressUpdate.new(
+            stage: stage,
+            message: message,
+            current: current_step,
+            total: total_steps,
+            percent: percent
+          )
+        )
+      end
+
+      report.call(
+        stage: 'fetching_playlists',
+        message: 'Подготовка к сбору каталога…',
+        increment: 0
+      )
+
+      playlist_ids.each_with_index do |playlist_id, index|
         @logger.info("Fetching playlist items: #{playlist_id}")
+        report.call(
+          stage: 'fetching_playlists',
+          message: "Загрузка плейлиста #{index + 1}/#{playlist_ids.size}…"
+        )
+
         video_ids, playlist_meta = @client.fetch_playlist_video_ids(playlist_id)
+        total_steps += video_ids.size * 2
         @logger.info("Fetching video details (#{video_ids.size} videos) for playlist: #{playlist_id}")
+
         videos_by_id = @client.fetch_videos_by_id(video_ids)
 
-        video_ids.each do |video_id|
+        video_ids.each_with_index do |video_id, video_index|
           meta = playlist_meta[video_id] || { playlist_id: playlist_id }
           video = videos_by_id[video_id]
           card = video ? card_from_video(video, meta) : card_from_fallback(video_id, meta)
+
+          report.call(
+            stage: 'fetching_items',
+            message: "Обработка видео #{video_index + 1}/#{video_ids.size} (плейлист #{index + 1}/#{playlist_ids.size})…"
+          )
+
           download_thumbnail(card)
+          report.call(
+            stage: 'downloading_thumbnails',
+            message: "Превью #{video_index + 1}/#{video_ids.size} (плейлист #{index + 1}/#{playlist_ids.size})…"
+          )
+
           items << card
         end
       end
@@ -32,19 +75,27 @@ module YoutubeSync
         items.reverse!
       end
 
+      report.call(stage: 'writing_files', message: 'Запись файлов каталога…')
       items
     end
 
     private
 
+    def estimate_total_steps(playlist_ids)
+      playlist_ids.size + (playlist_ids.size * 2) + 1
+    end
+
     def download_thumbnail(card)
       return unless @thumbnail_downloader
-      return if card[:video_id].to_s.strip.empty?
+
+      video_id = card[:video_id].to_s
+      return if video_id.strip.empty?
 
       @thumbnail_downloader.download(
-        video_id: card[:video_id],
+        video_id: video_id,
         thumbnails: card[:thumbnails]
       )
+      card[:thumbnail_cached] = @thumbnail_downloader.cached?(video_id)
     end
 
     def card_from_video(video, meta)

@@ -18,14 +18,18 @@
 - `app/youtube_sync/` — логика синхронизации:
   - `client.rb` — запросы к YouTube API
   - `catalog_builder.rb` — сбор каталога из плейлистов
+  - `catalog_build_runner.rb` — фоновый сбор каталога (lock-файл)
   - `thumbnail_downloader.rb` — скачивание превью в `data/thumbnails/`
   - `cli.rb` — CLI-команда
   - `duration.rb`, `helpers.rb` — утилиты
 - `app/web/` — веб-приложение:
   - `app.rb` — маршруты Sinatra
+  - `catalog_repository.rb` — загрузка/кэш каталога, подготовка данных для UI
   - `views/*.slim` — шаблоны (layout, catalog, admin, playlists)
   - `public/app.css` — стили
-- `data/` — каталоги `catalog-*.json`, `playlists/*.json`, `thumbnails/*.jpg`
+  - `public/admin-build-status.js` — polling статуса сборки каталога в админке
+- `test/` — Minitest (CatalogRepository, CatalogBuildRunner, health)
+- `data/` — каталоги `catalog-*.json`, `playlists/*.json`, `thumbnails/*.jpg`, `.catalog-build.status.json`
 - `bin/youtube_sync` — CLI, `bin/server` — запуск веб-сервера
 - `Dockerfile`, `docker-compose.yml` — деплой в production
 
@@ -35,11 +39,14 @@
 - CLI: `./bin/youtube_sync --out data/catalog.json` (или `--playlist PLxxx`)
 - Веб: `./bin/server` или `bundle exec rackup -p 4567`
 - Docker: `docker compose up -d --build` (см. README)
+- Тесты: `./bin/test`
 - Дымовой тест: `./bin/smoke`
+- Линтер: `bundle exec rubocop`
 
 ## Соглашения при правках
 
 - Сохранять стиль кода (есть `.rubocop.yml`).
+- **RuboCop обязателен:** перед завершением задачи и перед каждым коммитом запускать `bundle exec rubocop` по изменённым файлам (или по всему проекту). Коммитить только если RuboCop проходит без offenses; найденные замечания исправлять, а не отключать cop без необходимости.
 - Новую логику YouTube/каталога — в `app/youtube_sync/`, веб — в `app/web/`.
 - Шаблоны — только Slim; не добавлять лишние зависимости без необходимости.
 - Человекочитаемые даты и фильтр по плейлистам уже есть — при доработках UI не ломать существующее поведение каталога и фильтров.

@@ -1,5 +1,9 @@
 - title = "Каталог видео по регионам"
-h1 = title
+.catalog-header
+  h2.catalog-title = title
+  label.catalog-search for="catalog-search"
+    span.sr-only Поиск по каталогу
+    input#catalog-search.catalog-search-input type="search" name="q" placeholder="Поиск: введи название своего села..." autocomplete="off" spellcheck="false"
 
 .meta
   - if @generated_at

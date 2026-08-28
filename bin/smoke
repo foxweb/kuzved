@@ -2,15 +2,35 @@
 # frozen_string_literal: true
 
 require 'rack/mock'
-require_relative '/Users/foxweb/work/foxweb/youtube-sync/app/boot'
-require_relative '/Users/foxweb/work/foxweb/youtube-sync/app/web/app'
+require 'fileutils'
+require 'json'
+
+ROOT = File.expand_path('..', __dir__)
+require_relative '../app/boot'
+require_relative '../app/web/app'
 
 app = YoutubeSync::Web::App
+errors = []
 
 res = Rack::MockRequest.new(app).get('/')
 puts "GET /        => #{res.status}"
 puts "  has video-card: #{res.body.include?('video-card')}"
 puts "  has catalog search: #{res.body.include?('catalog-search')}"
+errors << "GET / expected 200, got #{res.status}" unless res.status == 200
 
 res2 = Rack::MockRequest.new(app).get('/catalog')
 puts "GET /catalog => #{res2.status} (redirect)"
+errors << "GET /catalog expected 302, got #{res2.status}" unless res2.status == 302
+
+res3 = Rack::MockRequest.new(app).get('/health')
+puts "GET /health  => #{res3.status}"
+health = JSON.parse(res3.body)
+puts "  health status: #{health['status']}"
+errors << 'GET /health missing status' unless health['status']
+
+if errors.empty?
+  puts 'Smoke OK'
+else
+  warn errors.join("\n")
+  exit 1
+end

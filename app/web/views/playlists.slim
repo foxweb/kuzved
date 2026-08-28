@@ -1,13 +1,31 @@
-h1 Плейлисты канала
+h2 Плейлисты канала
 
 p
   a href="/admin" ← Назад в админку
+
+#build-status-panel.build-status data-poll=( (@build_status && @build_status[:building]) ? 'true' : 'false' ) hidden=( (@build_status && @build_status[:building]) ? nil : 'hidden' )
+  .build-status-inner
+    .build-status-header
+      span.build-spinner aria-hidden="true"
+      strong#build-status-title Сбор каталога
+    p#build-status-message.muted Загрузка статуса…
+    .build-progress hidden="hidden"
+      .build-progress-bar
+        .build-progress-fill#build-progress-fill style="width: 0%"
+      .build-progress-meta
+        span#build-progress-percent 0%
+        span#build-progress-stage
+
+#build-result.build-result hidden="hidden"
 
 - if !@playlists || @playlists.empty?
   p.muted Плейлисты не найдены (или нет доступа/квоты).
   - return
 
+- building = @build_status && @build_status[:building]
+
 form method="post" action="/admin/catalog"
+  input type="hidden" name="authenticity_token" value=session[:csrf]
   .playlist-grid
     - @playlists.each do |pl|
       - thumb = best_thumb(pl[:thumbnails])
@@ -28,4 +46,6 @@ form method="post" action="/admin/catalog"
               span = human_time(pl[:published_at]).to_s[0, 10]
 
   .footer-actions
-    button.btn-primary type="submit" Собрать каталог по выбранным
+    button.btn-primary type="submit" disabled=building Собрать каталог по выбранным
+
+script src="/admin-build-status.js" defer="defer"
