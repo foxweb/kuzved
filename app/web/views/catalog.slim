@@ -3,7 +3,7 @@
   h2.catalog-title = title
   label.catalog-search for="catalog-search"
     span.sr-only Поиск по каталогу
-    input#catalog-search.catalog-search-input type="search" name="q" placeholder="Поиск: введи название своего села..." autocomplete="off" spellcheck="false"
+    input#catalog-search.catalog-search-input type="search" name="q" value=@search_query placeholder="Поиск: введи название своего села..." autocomplete="off" spellcheck="false"
 
 .meta
   - if @generated_at
@@ -14,11 +14,11 @@
     .meta-row
       .chips
         - selected = @playlist_filter.to_s.strip
-        a.chip href=catalog_url class=(selected.empty? ? "is-active" : "")
+        a.chip href=catalog_url(search_query: @search_query) class=(selected.empty? ? "is-active" : "")
           | Все
           span.badge = @all_items_count
         - @playlist_options.each do |opt|
-          a.chip href=catalog_url(playlist_id: opt[:id]) class=(opt[:id] == selected ? "is-active" : "")
+          a.chip href=catalog_url(playlist_id: opt[:id], search_query: @search_query) class=(opt[:id] == selected ? "is-active" : "")
             = opt[:title]
             span.badge = opt[:count]
 
@@ -29,7 +29,7 @@
 .grid data-catalog-grid=""
   - @items.each do |item|
     - thumb = thumb_src(item)
-    .video-card data-search-title=display_title(item) class=(item[:unavailable] ? "is-unavailable" : "")
+    .video-card data-search-title=display_title(item) data-search-tags=((item[:tags] || item['tags'] || []).to_json) data-search-tags-text=search_tags_text(item) class=(item[:unavailable] ? "is-unavailable" : "")
       - if item[:watch_url]
         a.thumb-link href=item[:watch_url] target="_blank" rel="noopener"
           .thumb

@@ -21,6 +21,7 @@ module YoutubeSync
         @all_items_count = view[:all_items_count]
         @playlist_options = view[:playlist_options]
         @playlist_filter = view[:playlist_filter]
+        @search_query = params[:q].to_s.strip
       end
 
       def health_payload

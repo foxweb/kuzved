@@ -109,6 +109,7 @@ module YoutubeSync
         duration: duration_iso,
         duration_seconds: Duration.iso8601_to_seconds(duration_iso),
         thumbnails: Helpers.thumbnails_hash(video.snippet&.thumbnails),
+        tags: extract_tags(video),
         like_count: (video.statistics&.like_count.to_i if video.respond_to?(:statistics)),
         comment_count: (video.statistics&.comment_count.to_i if video.respond_to?(:statistics)),
         watch_url: "#{BASE_WATCH_URL}#{video.id}",
@@ -116,6 +117,10 @@ module YoutubeSync
         added_to_playlist_at: meta[:added_to_playlist_at],
         unavailable: false
       }
+    end
+
+    def extract_tags(video)
+      Array(video.snippet&.tags).map(&:to_s).map(&:strip).reject(&:empty?)
     end
 
     def card_from_fallback(video_id, meta)
@@ -127,6 +132,7 @@ module YoutubeSync
         duration: nil,
         duration_seconds: nil,
         thumbnails: meta[:fallback_thumbnails],
+        tags: [],
         watch_url: "#{BASE_WATCH_URL}#{video_id}",
         position: meta[:position],
         added_to_playlist_at: meta[:added_to_playlist_at],
