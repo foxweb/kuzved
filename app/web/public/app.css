@@ -85,24 +85,41 @@ code, pre {
 .brand a:hover {
   color: var(--accent);
 }
+.catalog-top {
+  display: grid;
+  grid-template-columns: 1fr minmax(240px, 360px);
+  grid-template-areas:
+    "title search"
+    "meta meta";
+  gap: 14px 16px;
+  align-items: center;
+  margin: 22px 0 14px;
+}
 .catalog-header {
+  grid-area: title;
   display: flex;
   align-items: center;
-  justify-content: space-between;
-  gap: 16px;
-  margin: 22px 0 14px;
-  flex-wrap: wrap;
+  min-width: 0;
 }
 .catalog-header .catalog-title {
   margin: 0;
-  flex: 1 1 auto;
   min-width: 0;
   font-size: 22px;
 }
 .catalog-search {
-  flex: 1 1 240px;
-  max-width: 360px;
-  margin-left: auto;
+  grid-area: search;
+  min-width: 0;
+  width: 100%;
+}
+@media (max-width: 980px) {
+  .catalog-top {
+    grid-template-columns: 1fr;
+    grid-template-areas:
+      "title"
+      "meta"
+      "search";
+    align-items: stretch;
+  }
 }
 .catalog-search-input {
   width: 100%;
@@ -269,12 +286,13 @@ pre {
 
 .meta {
   display: grid;
+  grid-area: meta;
   gap: 8px;
   padding: 12px;
   border: 1px solid var(--border);
   border-radius: 16px;
   background: var(--panel);
-  margin-bottom: 14px;
+  margin-bottom: 0;
 }
 .meta-row { display: flex; gap: 0.5em; align-items: center; flex-wrap: wrap; }
 .label { color: var(--muted); }

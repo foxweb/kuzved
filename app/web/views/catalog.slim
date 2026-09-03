@@ -1,26 +1,26 @@
 - title = "Каталог видео по районам"
-.catalog-header
-  h2.catalog-title = title
+.catalog-top
+  .catalog-header
+    h2.catalog-title = title
+  .meta
+    - if @generated_at
+      .meta-row
+        span.label Обновление от
+        span.label title=@generated_at = human_time(@generated_at)
+    - if @playlists && @playlists.any?
+      .meta-row
+        .chips
+          - selected = @playlist_filter.to_s.strip
+          a.chip href=catalog_url(search_query: @search_query) class=(selected.empty? ? "is-active" : "")
+            | Все
+            span.badge = @all_items_count
+          - @playlist_options.each do |opt|
+            a.chip href=catalog_url(playlist_id: opt[:id], search_query: @search_query) class=(opt[:id] == selected ? "is-active" : "")
+              = opt[:title]
+              span.badge = opt[:count]
   label.catalog-search for="catalog-search"
     span.sr-only Поиск по каталогу
     input#catalog-search.catalog-search-input type="search" name="q" value=@search_query placeholder="Поиск: введи название своего села..." autocomplete="off" spellcheck="false"
-
-.meta
-  - if @generated_at
-    .meta-row
-      span.label Обновление от
-      span.label title=@generated_at = human_time(@generated_at)
-  - if @playlists && @playlists.any?
-    .meta-row
-      .chips
-        - selected = @playlist_filter.to_s.strip
-        a.chip href=catalog_url(search_query: @search_query) class=(selected.empty? ? "is-active" : "")
-          | Все
-          span.badge = @all_items_count
-        - @playlist_options.each do |opt|
-          a.chip href=catalog_url(playlist_id: opt[:id], search_query: @search_query) class=(opt[:id] == selected ? "is-active" : "")
-            = opt[:title]
-            span.badge = opt[:count]
 
 - if !@items || @items.empty?
   p.muted Нет элементов для отображения.
