@@ -22,5 +22,10 @@ html lang="ru"
         .footer-about
           | Краеведческий видеоблог о Пензенском крае. Подпишись там, где удобно:
         == render_social_links
+        - if @catalog_page && @generated_at
+          .footer-updated
+            span.label Обновление от&nbsp;
+            span.label title=@generated_at = human_time(@generated_at)
     - if @catalog_page
       script src="/catalog-search.js" defer="defer"
+      script src="/catalog-meta.js" defer="defer"

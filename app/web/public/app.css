@@ -116,8 +116,8 @@ code, pre {
     grid-template-columns: 1fr;
     grid-template-areas:
       "title"
-      "meta"
-      "search";
+      "search"
+      "meta";
     align-items: stretch;
   }
 }
@@ -294,6 +294,68 @@ pre {
   background: var(--panel);
   margin-bottom: 0;
 }
+.meta-body {
+  display: grid;
+  gap: 8px;
+  min-width: 0;
+}
+.meta-toggle {
+  display: none;
+  width: 36px;
+  height: 36px;
+  margin: 0 auto;
+  padding: 0;
+  border: 1px solid var(--border);
+  border-radius: 50%;
+  background: rgba(0, 0, 0, 0.18);
+  color: var(--muted);
+  cursor: pointer;
+  align-items: center;
+  justify-content: center;
+  transition: background .12s ease, border-color .12s ease, color .12s ease, transform .08s ease;
+}
+.meta-toggle:hover {
+  background: rgba(124, 92, 255, 0.16);
+  border-color: rgba(124, 92, 255, 0.35);
+  color: var(--text);
+  transform: translateY(-1px);
+}
+.meta-toggle-icon {
+  display: block;
+  transition: transform .2s ease;
+}
+.meta.is-expanded .meta-toggle-icon {
+  transform: rotate(180deg);
+}
+.meta-toggle[hidden] { display: none !important; }
+@media (max-width: 980px) {
+  .meta {
+    --meta-collapsed-height: 108px;
+    --meta-fade-color: rgba(11, 16, 32, 0.92);
+  }
+  .meta.is-collapsible .meta-toggle {
+    display: flex;
+  }
+  .meta.is-collapsible:not(.is-expanded) .meta-body {
+    max-height: var(--meta-collapsed-height);
+    overflow: hidden;
+    position: relative;
+  }
+  .meta.is-collapsible:not(.is-expanded) .meta-body::after {
+    content: "";
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    height: 44px;
+    background: linear-gradient(180deg, transparent, var(--meta-fade-color));
+    pointer-events: none;
+  }
+  .meta.is-collapsible.is-expanded .meta-body {
+    max-height: none;
+    overflow: visible;
+  }
+}
 .meta-row { display: flex; gap: 0.5em; align-items: center; flex-wrap: wrap; }
 .label { color: var(--muted); }
 .chips { display: flex; gap: 8px; flex-wrap: wrap; }
@@ -453,6 +515,11 @@ a.chip { text-decoration: none; }
 .footer-author { color: var(--accent); }
 .footer-author:hover { text-decoration: underline; }
 .footer-about { max-width: 60ch; line-height: 1.5; }
+.footer-updated {
+  margin-top: 4px;
+  font-size: 13px;
+  color: var(--muted);
+}
 .social-links {
   display: flex;
   flex-wrap: wrap;
