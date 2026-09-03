@@ -7,7 +7,7 @@
   const empty = document.querySelector('.catalog-search-empty');
 
   function normalize(value) {
-    return value.trim().toLocaleLowerCase('ru');
+    return value.trim().toLocaleLowerCase('ru').replace(/ё/g, 'е');
   }
 
   function decodeHtml(value) {
