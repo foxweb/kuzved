@@ -109,7 +109,7 @@ module YoutubeSync
           title = pid if title.nil? || title.empty?
           { id: pid, title: title, count: counts_by_playlist[pid] }
         end
-        playlist_options.sort_by! { |x| x[:title].to_s.downcase }
+        playlist_options.sort_by! { |x| [-x[:count].to_i, x[:title].to_s.downcase] }
 
         {
           generated_at: generated_at,

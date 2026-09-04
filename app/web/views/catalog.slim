@@ -28,20 +28,21 @@
   - return
 
 .grid data-catalog-grid=""
-  - @items.each do |item|
+  - @items.each_with_index do |item, index|
     - thumb = thumb_src(item)
+    - thumb_loading = index < 6 ? "eager" : "lazy"
     .video-card data-search-title=display_title(item) data-search-tags=((item[:tags] || item['tags'] || []).to_json) data-search-tags-text=search_tags_text(item) class=(item[:unavailable] ? "is-unavailable" : "")
       - if item[:watch_url]
         a.thumb-link href=item[:watch_url] target="_blank" rel="noopener"
           .thumb
             - if thumb
-              img src=thumb alt=display_title(item)
+              img src=thumb alt=display_title(item) loading=thumb_loading decoding="async" fetchpriority=(index.zero? ? "high" : nil)
             - else
               .thumb-fallback Нет превью
       - else
         .thumb
           - if thumb
-            img src=thumb alt=display_title(item)
+            img src=thumb alt=display_title(item) loading=thumb_loading decoding="async" fetchpriority=(index.zero? ? "high" : nil)
           - else
             .thumb-fallback Нет превью
       .body

@@ -23,6 +23,33 @@ class CatalogRepositoryTest < Minitest::Test
     assert_equal 'Test Playlist', view[:playlist_options].first[:title]
   end
 
+  def test_playlist_options_sorted_by_count_desc
+    TestHelper.fixture_catalog(
+      @tmpdir,
+      items: [
+        { video_id: 'v1', playlist_id: 'PL1', title: 'A' },
+        { video_id: 'v2', playlist_id: 'PL2', title: 'B' },
+        { video_id: 'v3', playlist_id: 'PL2', title: 'C' },
+        { video_id: 'v4', playlist_id: 'PL2', title: 'D' },
+        { video_id: 'v5', playlist_id: 'PL3', title: 'E' },
+        { video_id: 'v6', playlist_id: 'PL3', title: 'F' }
+      ],
+      playlists: %w[PL1 PL2 PL3],
+      playlists_meta: [
+        { id: 'PL1', title: 'Alpha' },
+        { id: 'PL2', title: 'Beta' },
+        { id: 'PL3', title: 'Gamma' }
+      ]
+    )
+
+    view = @repo.prepare_view(playlist_filter: 'all')
+    titles = view[:playlist_options].map { |opt| opt[:title] }
+    counts = view[:playlist_options].map { |opt| opt[:count] }
+
+    assert_equal %w[Beta Gamma Alpha], titles
+    assert_equal [3, 2, 1], counts
+  end
+
   def test_prepare_view_filters_by_playlist
     TestHelper.fixture_catalog(
       @tmpdir,
