@@ -360,6 +360,9 @@ pre {
 .label { color: var(--muted); }
 .chips { display: flex; gap: 8px; flex-wrap: wrap; }
 .chip {
+  display: inline-flex;
+  align-items: center;
+  line-height: 1;
   padding: 6px 10px;
   border-radius: 999px;
   border: 1px solid var(--border);
