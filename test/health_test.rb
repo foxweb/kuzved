@@ -6,7 +6,17 @@ require_relative 'test_helper'
 class HealthEndpointTest < Minitest::Test
   def setup
     @app = YoutubeSync::Web::App
+    @previous_password = ENV.fetch('ADMIN_PASSWORD', nil)
+    ENV['ADMIN_PASSWORD'] = 'test-admin-password'
     TestHelper.reset_catalog_cache!
+  end
+
+  def teardown
+    if @previous_password
+      ENV['ADMIN_PASSWORD'] = @previous_password
+    else
+      ENV.delete('ADMIN_PASSWORD')
+    end
   end
 
   def test_health_returns_json_with_status

@@ -1,7 +1,9 @@
 #!/usr/bin/env ruby
 # frozen_string_literal: true
 
+dir = File.expand_path('..', __dir__)
+Dir.chdir(dir)
+require 'bundler/setup'
 require 'minitest/autorun'
 
-test_root = File.expand_path('..', __dir__)
-Dir[File.join(test_root, 'test', '*_test.rb')].each { |file| require file }
+Dir[File.join(dir, 'test', '*_test.rb')].each { |file| require file }

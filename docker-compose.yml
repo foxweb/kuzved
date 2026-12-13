@@ -2,6 +2,7 @@ services:
   web:
     image: foxweb/youtube-sync:${IMAGE_TAG:-latest}
     container_name: youtube-sync
+    # Перезапуск после падения процесса и после ребута хоста (не трогает ручной docker stop).
     restart: unless-stopped
     ports:
       - "127.0.0.1:${HOST_PORT:-4567}:4567"

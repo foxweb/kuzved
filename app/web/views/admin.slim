@@ -41,4 +41,14 @@ h2 Админка
     - else
       p.muted Каталог ещё не собран.
 
+  .card
+    h2 Превью
+    p.muted
+      | JPG в data/thumbnails/ не перекачиваются, если файл уже есть.
+      |  Orphan-превью можно убрать отдельно:
+      code ./bin/youtube_sync --prune-thumbnails
+      |  (добавьте
+      code --delete
+      |  чтобы удалить).
+
 script src="/admin-build-status.js" defer="defer"

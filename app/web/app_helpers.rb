@@ -55,6 +55,31 @@ module YoutubeSync
           logger: logger
         )
       end
+
+      def playlist_selection_store
+        @playlist_selection_store ||= YoutubeSync::PlaylistSelectionStore.new(data_dir: data_dir)
+      end
+
+      def csrf_token
+        Rack::Protection::AuthenticityToken.token(session)
+      end
+
+      def site_name
+        'Кузнецк и окрестности'
+      end
+
+      def site_description
+        'Краеведческий видеоблог о Пензенском крае: каталог видео по районам и сёлам.'
+      end
+
+      def canonical_url
+        return nil unless @catalog_page
+
+        base = request.base_url.to_s.chomp('/')
+        path = request.path_info
+        path = '/' if path.nil? || path.empty?
+        "#{base}#{path}"
+      end
     end
   end
 end

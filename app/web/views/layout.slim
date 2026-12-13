@@ -3,13 +3,31 @@ html lang="ru"
   head
     meta charset="utf-8"
     meta name="viewport" content="width=device-width, initial-scale=1"
-    title Кузнецк и окрестности
+    - page_title = @page_title || site_name
+    title = page_title
+    - if @catalog_page
+      meta name="description" content=site_description
+      meta name="robots" content="index,follow"
+      - if canonical_url
+        link rel="canonical" href=canonical_url
+      meta property="og:type" content="website"
+      meta property="og:locale" content="ru_RU"
+      meta property="og:site_name" content=site_name
+      meta property="og:title" content=page_title
+      meta property="og:description" content=site_description
+      - if canonical_url
+        meta property="og:url" content=canonical_url
+      meta name="twitter:card" content="summary"
+      meta name="twitter:title" content=page_title
+      meta name="twitter:description" content=site_description
+    - elsif request.path_info.start_with?('/admin')
+      meta name="robots" content="noindex,nofollow"
     link rel="stylesheet" href="/app.css"
   body
     header.topbar
       .container
         h1.brand
-          a href="/" Кузнецк и окрестности
+          a href="/" = site_name
         .topbar-social
           == render_social_links
     main.container

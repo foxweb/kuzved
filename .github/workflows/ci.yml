@@ -1,0 +1,27 @@
+name: CI
+
+on:
+  push:
+    branches: [main, master]
+  pull_request:
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: ruby/setup-ruby@v1
+        with:
+          ruby-version: '4.0'
+          bundler-cache: true
+
+      - name: RuboCop
+        run: bundle exec rubocop
+
+      - name: Tests
+        run: ./bin/test
+        env:
+          RACK_ENV: test
+          SESSION_SECRET: "ci-test-session-secret-at-least-sixty-four-characters-long-0123456789"
+          ADMIN_PASSWORD: test-admin-password

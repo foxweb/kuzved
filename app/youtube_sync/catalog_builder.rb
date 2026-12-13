@@ -49,6 +49,7 @@ module YoutubeSync
         @logger.info("Fetching video details (#{video_ids.size} videos) for playlist: #{playlist_id}")
 
         videos_by_id = @client.fetch_videos_by_id(video_ids)
+        playlist_cards = []
 
         video_ids.each_with_index do |video_id, video_index|
           meta = playlist_meta[video_id] || { playlist_id: playlist_id }
@@ -60,14 +61,17 @@ module YoutubeSync
             message: "Обработка видео #{video_index + 1}/#{video_ids.size} (плейлист #{index + 1}/#{playlist_ids.size})…"
           )
 
-          download_thumbnail(card)
-          report.call(
-            stage: 'downloading_thumbnails',
-            message: "Превью #{video_index + 1}/#{video_ids.size} (плейлист #{index + 1}/#{playlist_ids.size})…"
-          )
-
-          items << card
+          playlist_cards << card
         end
+
+        download_thumbnails_batch(
+          playlist_cards,
+          playlist_index: index,
+          playlist_count: playlist_ids.size,
+          report: report
+        )
+
+        items.concat(playlist_cards)
       end
 
       if sort
@@ -85,17 +89,30 @@ module YoutubeSync
       playlist_ids.size + (playlist_ids.size * 2) + 1
     end
 
-    def download_thumbnail(card)
-      return unless @thumbnail_downloader
+    def download_thumbnails_batch(cards, playlist_index:, playlist_count:, report:)
+      return if cards.empty?
 
-      video_id = card[:video_id].to_s
-      return if video_id.strip.empty?
+      unless @thumbnail_downloader
+        cards.each { report.call(stage: 'downloading_thumbnails', message: 'Превью пропущены') }
+        return
+      end
 
-      @thumbnail_downloader.download(
-        video_id: video_id,
-        thumbnails: card[:thumbnails]
-      )
-      card[:thumbnail_cached] = @thumbnail_downloader.cached?(video_id)
+      completed = 0
+      mutex = Mutex.new
+      total = cards.size
+
+      @thumbnail_downloader.download_many(cards) do |_entry|
+        done = mutex.synchronize { completed += 1 }
+        report.call(
+          stage: 'downloading_thumbnails',
+          message: "Превью #{done}/#{total} (плейлист #{playlist_index + 1}/#{playlist_count})…"
+        )
+      end
+
+      cards.each do |card|
+        video_id = card[:video_id].to_s
+        card[:thumbnail_cached] = !video_id.strip.empty? && @thumbnail_downloader.cached?(video_id)
+      end
     end
 
     def card_from_video(video, meta)

@@ -18,20 +18,24 @@
 - `app/youtube_sync/` — логика синхронизации:
   - `client.rb` — запросы к YouTube API
   - `catalog_builder.rb` — сбор каталога из плейлистов
-  - `catalog_build_runner.rb` — фоновый сбор каталога (lock-файл)
-  - `thumbnail_downloader.rb` — скачивание превью в `data/thumbnails/`
-  - `cli.rb` — CLI-команда
+  - `catalog_build_runner.rb` — фоновый сбор каталога через `Process.spawn` (lock-файл, статус JSON)
+  - `thumbnail_downloader.rb` — скачивание превью в `data/thumbnails/` (skip-if-exists, bounded pool)
+  - `thumbnail_pruner.rb` — поиск/удаление orphan-превью
+  - `playlist_selection_store.rb` — последний выбор плейлистов в админке
+  - `cli.rb` — CLI (`--build-catalog`, `--prune-thumbnails`, выгрузка JSON)
   - `duration.rb`, `helpers.rb` — утилиты
 - `app/web/` — веб-приложение:
-  - `app.rb` — маршруты Sinatra
+  - `app.rb` — маршруты Sinatra (CSRF deny, branded 404/500)
   - `catalog_repository.rb` — загрузка/кэш каталога, подготовка данных для UI
-  - `views/*.slim` — шаблоны (layout, catalog, admin, playlists)
+  - `views/*.slim` — шаблоны (layout, catalog, admin, playlists, error pages)
   - `public/app.css` — стили
+  - `public/robots.txt` — SEO robots
   - `public/admin-build-status.js` — polling статуса сборки каталога в админке
-- `test/` — Minitest (CatalogRepository, CatalogBuildRunner, health)
-- `data/` — каталоги `catalog-*.json`, `playlists/*.json`, `thumbnails/*.jpg`, `.catalog-build.status.json`
+- `test/` — Minitest
+- `data/` — каталоги `catalog-*.json`, `playlists/*.json`, `thumbnails/*.jpg`, `.catalog-build.status.json`, `.last-playlist-selection.json`
 - `bin/youtube_sync` — CLI, `bin/server` — запуск веб-сервера
 - `Dockerfile`, `docker-compose.yml` — деплой в production
+- `.github/workflows/ci.yml` — CI (тесты + RuboCop)
 
 ## Запуск и тесты
 

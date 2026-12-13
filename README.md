@@ -8,7 +8,8 @@
 
 - **📋 CLI** — выгрузка одного или нескольких плейлистов в JSON
 - **🌐 Веб-интерфейс** (Sinatra + Slim) — просмотр каталога; админка для выбора плейлистов и фоновой сборки каталога (прогресс, статус)
-- **🖼 Локальные превью** — скачивание maxres-картинок в `data/thumbnails/`, повторно не качаются
+- **🖼 Локальные превью** — скачивание maxres-картинок в `data/thumbnails/` (параллельно, с лимитом потоков); если JPG уже есть — повторно не качается
+- **🧹 Orphan-превью** — отдельная команда чистки файлов, которых нет в последнем каталоге
 - **📅 Человекочитаемые даты**, фильтр по плейлистам, дедупликация видео при просмотре «Все»
 
 ---
@@ -17,8 +18,12 @@
 
 - **Не коммитьте API-ключ.** Храните его в `.env.local` (файл в `.gitignore`).
 - Если ключ когда-то попадал в репозиторий — **отзовите/перевыпустите** его в [Google Cloud Console](https://console.cloud.google.com/apis/credentials).
+- **CSRF:** `POST /admin/catalog` защищён `Rack::Protection::AuthenticityToken` с реакцией `deny` (без валидного токена — 403).
+- **`SESSION_SECRET`:** в production обязателен стабильный секрет (≥ 64 байт); без него приложение не стартует. В production cookie сессии ставится с `Secure` и `SameSite=Lax`.
 
 ---
+
+
 
 ## 🚀 Установка
 
@@ -42,7 +47,11 @@
 
 ---
 
+
+
 ## 📖 Использование
+
+
 
 ### CLI
 
@@ -58,6 +67,14 @@
   ```bash
   ./bin/youtube_sync --help
   ```
+- Orphan-превью (dry-run по умолчанию; `--delete` удаляет):
+  ```bash
+  ./bin/youtube_sync --prune-thumbnails
+  ./bin/youtube_sync --prune-thumbnails --delete
+  ```
+  После успешной сборки каталога из админки prune с `--delete` запускается отдельно в фоне (отключить: `YOUTUBE_SYNC_SKIP_PRUNE=1`).
+
+
 
 ### Веб-сервер
 
@@ -69,85 +86,199 @@
   ```
 - Откройте в браузере:
 
-  | Страница           | Описание                                                                          |
-  | ------------------ | --------------------------------------------------------------------------------- |
-  | `/`                | Каталог видео (последний `catalog-*.json`), фильтр по плейлистам                  |
-  | `/admin`           | Админка (Basic Auth): выбор плейлистов, фоновый сбор с прогрессом                 |
-  | `/health`          | JSON-статус сервиса: `ok` / `degraded` / `error` (для Docker и мониторинга)       |
+  | Страница  | Описание                                                                    |
+  | --------- | --------------------------------------------------------------------------- |
+  | `/`       | Каталог видео (последний `catalog-*.json`), фильтр по плейлистам            |
+  | `/admin`  | Админка (Basic Auth): выбор плейлистов, фоновый сбор с прогрессом           |
+  | `/health` | JSON-статус сервиса: `ok` / `degraded` / `error` (для Docker и мониторинга) |
 
 - По умолчанию `/` подхватывает **последний по времени** файл `data/catalog-*.json`.
 - Старый путь `/catalog` перенаправляет на `/`.
-- Сбор каталога в админке идёт в фоне: прогресс-бар, сообщение об успехе или ошибке.
+- Сбор каталога в админке идёт в отдельном процессе (`Process.spawn` → `bin/youtube_sync --build-catalog`): прогресс-бар, сообщение об успехе или ошибке.
+- Выбор плейлистов в админке запоминается в `data/.last-playlist-selection.json`.
+
+
 
 ### Тесты
 
 ```bash
-./bin/test    # Minitest (12 тестов)
-./bin/smoke   # дымовой тест HTTP-маршрутов
+./bin/test              # Minitest
+bundle exec rubocop     # стиль кода
+./bin/smoke             # дымовой тест HTTP-маршрутов
 ```
+
+CI (GitHub Actions) запускает `./bin/test` и RuboCop на push/PR.
 
 ---
 
+
+
 ## 🐳 Docker (production)
+
+
 
 ### Быстрый старт на сервере
 
 1. Склонируйте репозиторий и перейдите в каталог проекта.
 2. Создайте `.env` из примера и заполните секреты:
-   ```bash
+  ```bash
    cp .env.production.example .env
    nano .env
-   ```
+  ```
 3. Подготовьте каталог данных (сохраняется между перезапусками):
-   ```bash
+  ```bash
    mkdir -p data/thumbnails data/playlists
-   ```
+  ```
    Если каталог уже есть локально — скопируйте его на сервер в `./data`.
-4. Соберите и запустите:
-   ```bash
-   docker compose up -d --build
-   ```
-5. Откройте `http://<IP-сервера>:4567` (или порт из `HOST_PORT` в `.env`).
+4. Запустите контейнер из образа Docker Hub:
+  ```bash
+   docker compose pull
+   docker compose up -d
+  ```
+5. Проверьте, что контейнер отвечает локально:
+  ```bash
+   curl -fsS http://127.0.0.1:4567/health
+  ```
+   Снаружи порт 4567 не слушается (bind на `127.0.0.1`) — доступ через nginx и домен.
 
 Первый запуск без `data/catalog-*.json` покажет 404 на главной — соберите каталог через `/admin`.
 
-### Полезные команды
+### Обновить на сервере
+
+После `docker push foxweb/youtube-sync:latest` на сервере:
 
 ```bash
-docker compose logs -f web      # логи
-docker compose restart web      # перезапуск
-docker compose down             # остановка
-docker compose up -d --build    # обновление после git pull
+
+docker compose down && docker compose pull && docker compose up -d
+curl -fsS http://127.0.0.1:4567/health
 ```
+
+```bash
+docker compose ps              # статус
+docker compose logs -f web     # логи
+docker compose restart web     # перезапуск без смены образа
+```
+
+
 
 ### HTTPS (nginx на хосте)
 
-Пример проксирования — `docker/nginx.conf.example`. Типичная схема:
+Контейнер слушает только `127.0.0.1:4567`. Nginx на хосте принимает 80/443 и проксирует на upstream. Готовый конфиг: `docker/nginx.conf.example`.
 
-1. Контейнер слушает `127.0.0.1:4567` (в `.env`: `HOST_PORT=4567`).
-2. Nginx на хосте проксирует `example.com` → `127.0.0.1:4567`.
-3. Сертификат — `certbot --nginx`.
+#### 1. DNS
+
+A-запись `cat.58region.ru` → IP сервера. Проверка:
+
+```bash
+dig +short A cat.58region.ru
+# должен совпасть с IP сервера
+```
+
+#### 2. Контейнер только на localhost
+
+В `docker-compose.yml` порт уже привязан к loopback: `127.0.0.1:4567:4567`. После смены маппинга:
+
+```bash
+docker compose up -d
+curl -fsS http://127.0.0.1:4567/health
+```
+
+#### 3. Nginx и сайт
+
+На Ubuntu:
+
+```bash
+sudo apt update
+sudo apt install -y nginx certbot python3-certbot-nginx
+```
+
+Если мешает дефолтный сайт:
+
+```bash
+sudo rm -f /etc/nginx/sites-enabled/default
+```
+
+Скопируйте конфиг из репозитория (или создайте файл вручную):
+
+```bash
+sudo cp docker/nginx.conf.example /etc/nginx/sites-available/cat.58region.ru
+sudo ln -sf /etc/nginx/sites-available/cat.58region.ru /etc/nginx/sites-enabled/cat.58region.ru
+sudo nginx -t && sudo systemctl reload nginx
+```
+
+Проверка HTTP до сертификата:
+
+```bash
+curl -fsS -H 'Host: cat.58region.ru' http://127.0.0.1/health
+curl -fsS http://cat.58region.ru/health
+```
+
+#### 4. HTTPS
+
+Откройте 80 и 443 (Let's Encrypt ходит на 80):
+
+```bash
+sudo ufw allow OpenSSH
+sudo ufw allow 'Nginx Full'
+sudo ufw enable   # если файрвол ещё не включён
+```
+
+```bash
+sudo certbot --nginx -d cat.58region.ru
+```
+
+Certbot сам допишет `listen 443 ssl` и редирект с HTTP на HTTPS. Обновление сертификата — через systemd-таймер certbot, отдельно ничего ставить не нужно.
+
+Если после certbot `https://` даёт `Connection refused` — nginx не слушает IPv4:443 (часто certbot оставляет только `[::]:443`). Замените сайт готовым SSL-конфигом:
+
+```bash
+sudo ss -tlnp | grep -E ':80|:443'
+sudo cp docker/nginx-ssl.conf.example /etc/nginx/sites-available/cat.58region.ru
+sudo nginx -t && sudo systemctl reload nginx
+curl -fsS https://127.0.0.1/health -H 'Host: cat.58region.ru' -k
+curl -fsS https://cat.58region.ru/health
+```
+
+На хостинге с ISPmanager откройте TCP 443 в файрволе панели (ufw-правила могут не попасть в iptables панели).
+
+#### 5. Проверка
+
+```bash
+curl -fsSI https://cat.58region.ru/health
+# HTTP/2 200 (или HTTP/1.1 200)
+```
+
+Сайт: `https://cat.58region.ru`. Админка: `https://cat.58region.ru/admin`.
+
+
 
 ### Переменные окружения
 
-| Переменная | Описание |
-| ---------- | -------- |
-| `YOUTUBE_API_KEY` | Ключ YouTube Data API |
-| `YOUTUBE_CHANNEL_ID` | ID канала для админки |
-| `ADMIN_USERNAME` / `ADMIN_PASSWORD` | Доступ к `/admin` |
-| `SESSION_SECRET` | Секрет сессии для CSRF (обязателен в production) |
-| `HOST_PORT` | Порт на хосте (по умолчанию `4567`) |
-| `PLAYLIST_IDS` | Для CLI внутри контейнера (опционально) |
+
+| Переменная                          | Описание                                         |
+| ----------------------------------- | ------------------------------------------------ |
+| `YOUTUBE_API_KEY`                   | Ключ YouTube Data API                            |
+| `YOUTUBE_CHANNEL_ID`                | ID канала для админки                            |
+| `ADMIN_USERNAME` / `ADMIN_PASSWORD` | Доступ к `/admin`                                |
+| `SESSION_SECRET`                    | Секрет сессии для CSRF (обязателен в production) |
+| `HOST_PORT`                         | Порт на хосте (по умолчанию `4567`)              |
+| `PLAYLIST_IDS`                      | Для CLI внутри контейнера (опционально)          |
+
 
 Данные (`data/`) монтируются как volume — каталоги, превью и JSON не теряются при обновлении образа.
 
 ---
+
+
 
 ## 📁 Структура данных
 
 - **Каталоги** — `data/catalog-YYYYMMDD-HHMMSS.json`
 - **Плейлисты по отдельности** — `data/playlists/{playlist_id}.json`
 - **Превью** — `data/thumbnails/{video_id}.jpg`
+- **Последний выбор плейлистов** — `data/.last-playlist-selection.json`
+
+
 
 ### Формат JSON-каталога
 
@@ -160,6 +291,8 @@ docker compose up -d --build    # обновление после git pull
   - `thumbnails`, `watch_url`, `unavailable` и др.
 
 ---
+
+
 
 ## 🛠 Стек
 

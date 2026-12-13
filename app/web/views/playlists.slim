@@ -23,14 +23,16 @@ p
   - return
 
 - building = @build_status && @build_status[:building]
+- selected = Array(@selected_playlist_ids).map(&:to_s)
 
 form method="post" action="/admin/catalog"
-  input type="hidden" name="authenticity_token" value=session[:csrf]
+  input type="hidden" name="authenticity_token" value=csrf_token
   .playlist-grid
     - @playlists.each do |pl|
       - thumb = best_thumb(pl[:thumbnails])
+      - checked = selected.include?(pl[:playlist_id].to_s)
       label.playlist-card
-        input type="checkbox" name="playlist_ids[]" value=pl[:playlist_id]
+        input type="checkbox" name="playlist_ids[]" value=pl[:playlist_id] checked=checked
         .thumb
           - if thumb
             img src=thumb alt=pl[:title]
@@ -46,6 +48,7 @@ form method="post" action="/admin/catalog"
               span = human_time(pl[:published_at]).to_s[0, 10]
 
   .footer-actions
+    p.muted Существующие превью в data/thumbnails/ повторно не скачиваются.
     button.btn-primary type="submit" disabled=building Собрать каталог по выбранным
 
 script src="/admin-build-status.js" defer="defer"

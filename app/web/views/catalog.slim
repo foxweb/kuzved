@@ -69,7 +69,10 @@
                   span.icon 💬
                   span = comments.to_s
         h3.title
-          = display_title(item)
+          - if item[:watch_url]
+            a href=item[:watch_url] target="_blank" rel="noopener" = display_title(item)
+          - else
+            = display_title(item)
 
 p.catalog-search-empty hidden=""
   | Ничего не найдено.

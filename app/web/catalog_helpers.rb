@@ -6,12 +6,17 @@ module YoutubeSync
       def prepare_catalog!
         @catalog_page = true
         view = catalog_repository.prepare_view(playlist_filter: params[:playlist_id])
-      rescue CatalogRepository::CatalogNotFoundError => e
-        halt 404, e.message
-      rescue CatalogRepository::CatalogParseError => e
-        halt 422, e.message
+      rescue CatalogRepository::CatalogNotFoundError
+        @error_kind = :catalog_missing
+        halt 404
+      rescue CatalogRepository::CatalogParseError
+        status 422
+        halt slim :catalog_invalid, layout: :layout
       else
-        halt 404, 'Каталог ещё не создан. Выберите плейлисты и соберите каталог.' unless view
+        unless view
+          @error_kind = :catalog_missing
+          halt 404
+        end
         redirect to('/') if view[:invalid_playlist_filter]
 
         @generated_at = view[:generated_at]

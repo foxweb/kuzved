@@ -446,6 +446,15 @@ a.chip { text-decoration: none; }
 }
 .video-card .body { padding: 12px 12px 14px; display: grid; gap: 8px; }
 .title { font-size: 15px; margin: 0; line-height: 1.3; }
+.title a:hover { text-decoration: underline; }
+.page-message {
+  padding: 28px 0 48px;
+  display: grid;
+  gap: 14px;
+  max-width: 42rem;
+}
+.page-message h2 { margin: 0; font-size: 1.6rem; }
+.page-message .btn { width: fit-content; }
 .sub {
   color: var(--muted);
   font-size: 13px;
